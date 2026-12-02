@@ -1,0 +1,48 @@
+# Print Price Bench
+
+A 3D print pricing calculator. It prices a product or a custom order from what it really costs: filament, electricity,
+printer wear, failed prints, your time, CAD design and test prints, hardware, packaging, shipping, monthly shop overhead
+and selling fees (Etsy, eBay, Shopify, Facebook Marketplace, TikTok Shop, Square, PayPal, cash). Drop in a sliced
+`.gcode.3mf` or `.gcode` to fill in print time, grams per filament, parts per plate and the printer.
+
+Everything runs on your own device. Jobs and shop settings are saved in that browser or program only, and sliced files
+are read locally, never uploaded.
+
+## Get it
+
+- **Use it in a browser, or install it (phone, tablet, computer):** https://jarvisakf.github.io/print-price-bench/
+  - Android, Chrome or Edge: press **Install app** at the top of the page, or Install from the browser menu.
+  - iPhone or iPad: open it in Safari, tap **Share**, then **Add to Home Screen**.
+  - Once installed it works offline and updates itself when a new version is published.
+- **Windows program:** download from [Releases](https://github.com/JarvisAKF/print-price-bench/releases/latest).
+  `Print-Price-Bench-Setup-x.y.z.exe` installs it with a Start menu and desktop shortcut; the `-portable.exe` runs
+  without installing. The program isn't code-signed, so Windows SmartScreen may say the publisher is unknown: choose
+  **More info**, then **Run anyway**.
+
+## Slicer files it reads
+
+- `.gcode.3mf` (exported plate sliced file) from OrcaSlicer, QIDI Studio, Flash Studio and Bambu Studio, with a plate
+  picker for multi-plate files.
+- `.gcode` from those, PrusaSlicer (text G-code, not `.bgcode`) and Cura.
+
+## Defaults
+
+Fee rates, filament prices, printer power and wear figures are starting points from late-2026 sources and are all
+editable under Shop settings. Printer power draw for the QIDI Plus 4 and Flashforge Creator 5 Pro is estimated; measure
+your own with a plug-in power meter.
+
+## Making a new version
+
+1. Edit `src/page.html` (the page itself; also published as a claude.ai artifact).
+2. Bump `version` in `package.json`.
+3. Run `python3 tools/make_web.py` to rebuild `docs/` (the web app and its offline cache version).
+   `python3 tools/make_icons.py` redraws the icons if they change.
+4. Commit and push. GitHub Pages serves `docs/` from `main`.
+5. Push a tag `vX.Y.Z` to build the Windows program and attach it to a release (`.github/workflows/windows.yml`).
+
+`npm install` then `npm start` runs the desktop program locally.
+
+## Third-party code
+
+[JSZip](https://github.com/Stuk/jszip) 3.10.1 (MIT or GPLv3), bundled as `docs/jszip.min.js`; see
+`docs/JSZIP-LICENSE.md`.

@@ -1,0 +1,37 @@
+name: Windows program
+
+# Builds the Windows installer and portable .exe.
+# Push a tag like v1.0.1 to build and attach them to a GitHub release,
+# or run it by hand from the Actions tab to get them as a download on the run page.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: print-price-bench-windows
+          path: dist/*.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/*.exe \
+            --title "Print Price Bench ${{ github.ref_name }}" \
+            --notes "Windows: download Print-Price-Bench-Setup to install, or the portable .exe to run it without installing. Windows may warn that the publisher is unknown, because the program isn't code-signed: choose More info, then Run anyway." \
+            || gh release upload "${{ github.ref_name }}" dist/*.exe --clobber

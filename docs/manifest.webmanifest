@@ -1,0 +1,16 @@
+{
+  "name": "Print Price Bench",
+  "short_name": "Price Bench",
+  "description": "Price 3D prints from every real cost: filament, power, printer wear, failed prints, your time, design, packaging, shipping, overhead and selling fees.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ECEFF2",
+  "theme_color": "#FFFFFF",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

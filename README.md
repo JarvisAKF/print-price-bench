@@ -6,7 +6,8 @@ and selling fees (Etsy, eBay, Shopify, Facebook Marketplace, TikTok Shop, Square
 `.gcode.3mf` or `.gcode` to fill in print time, grams per filament, parts per plate and the printer.
 
 Everything runs on your own device. Jobs and shop settings are saved in that browser or program only, and sliced files
-are read locally, never uploaded.
+are read locally, never uploaded. To use the same printers, filament prices and saved jobs on another device, use
+**Shop settings → Move to another device**: export to a file (or copy as text) and import it on the other one.
 
 ## Get it
 

@@ -183,6 +183,8 @@ tr.on td { background: var(--ring); }
 .foot a { color: var(--accent); }
 textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
 .drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 16px; border: 2px dashed var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.filebtn { position: relative; cursor: pointer; }
+.filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .drop:hover, .drop.over { border-color: var(--accent); }
 .drop.over { background: var(--ring); }
 .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -416,7 +418,23 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       <div class="grid">
         <div class="field"><label for="s_offsite">Etsy Offsite Ads</label><div class="inp"><input id="s_offsite" type="number" inputmode="decimal" min="0" step="any" data-b="s.offsitePct"><span class="unit">%</span></div><span class="hint">15% under $10k a year in sales, 12% above</span></div>
       </div>
-      <div class="btnrow"><button class="btn ghost" type="button" id="addCh">Add a sales channel</button><button class="chip" type="button" id="resetSettings">Reset shop settings to defaults</button><span class="status" id="resetConfirm" hidden><button class="chip" type="button" id="resetYes">Yes, reset</button> <button class="chip" type="button" id="resetNo">Keep mine</button></span></div>
+      <div class="btnrow"><button class="btn ghost" type="button" id="addCh">Add a sales channel</button></div>
+
+      <h3 class="subhead">Move to another device</h3>
+      <p class="note">Export your printers, filament prices, overhead, fees and rates, then import them in the phone app, the Windows program or the claude.ai page. Importing replaces the shop settings there.</p>
+      <label class="check"><input type="checkbox" id="xJobs" checked><span><strong>Include saved jobs</strong><span class="hint">On import, a job with the same name is updated and the rest are added.</span></span></label>
+      <div class="btnrow">
+        <button class="btn" type="button" id="xSave">Export to file</button>
+        <button class="btn ghost" type="button" id="xCopy">Copy as text</button>
+        <label class="btn ghost filebtn" for="xFile">Import from file<input type="file" id="xFile" class="vh" accept=".json,application/json,text/plain"></label>
+        <button class="btn ghost" type="button" id="xPasteBtn">Paste text</button>
+      </div>
+      <div class="field" id="xPasteBox" hidden><label for="xPaste">Paste an export here</label><textarea id="xPaste" class="copybox" spellcheck="false"></textarea><div class="btnrow"><button class="btn" type="button" id="xPasteGo">Read it</button><button class="chip" type="button" id="xPasteNo">Cancel</button></div></div>
+      <div class="card" id="xConfirm" hidden><p class="note" id="xSummary"></p><div class="btnrow"><button class="btn" type="button" id="xYes">Import</button><button class="chip" type="button" id="xNo">Cancel</button></div></div>
+      <p class="status" id="xStatus" role="status"></p>
+      <textarea class="copybox" id="xBox" readonly hidden aria-label="Exported text"></textarea>
+
+      <div class="btnrow"><button class="chip" type="button" id="resetSettings">Reset shop settings to defaults</button><span class="status" id="resetConfirm" hidden><button class="chip" type="button" id="resetYes">Yes, reset</button> <button class="chip" type="button" id="resetNo">Keep mine</button></span></div>
     </div>
   </details>
 </main>
@@ -982,11 +1000,11 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     L.push('Your time pays: ' + (isFinite(ev.hourly) ? money(ev.hourly) + '/h' : '–'));
     return L.join('\n');
   }
-  function copy(text) {
-    var box = $('copyBox');
-    function fallback() { box.hidden = false; box.value = text; box.focus(); box.select(); setText('copyStatus', 'Select and copy the text below'); }
+  function copy(text, statusId, boxId) {
+    statusId = statusId || 'copyStatus'; var box = $(boxId || 'copyBox');
+    function fallback() { box.hidden = false; box.value = text; box.focus(); box.select(); setText(statusId, 'Select and copy the text below'); }
     try {
-      navigator.clipboard.writeText(text).then(function () { box.hidden = true; setText('copyStatus', 'Copied'); setTimeout(function () { setText('copyStatus', ''); }, 2500); }, fallback);
+      navigator.clipboard.writeText(text).then(function () { box.hidden = true; setText(statusId, 'Copied'); setTimeout(function () { setText(statusId, ''); }, 2500); }, fallback);
     } catch (e) { fallback(); }
   }
 
@@ -1336,6 +1354,69 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     }, function () { setText('saveWhere', whereText()); });
   }
 
+  // ---------- export / import ----------
+  var dlApi = null, pendingImport = null;
+  if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(function (d) { dlApi = d; }, function () {});
+  function exportText() {
+    var out = { app: 'print-price-bench', format: 1, exportedAt: new Date().toISOString(), settings: clone(S) };
+    if ($('xJobs').checked) out.jobs = store.jobs.map(function (x) { return { name: x.name, savedAt: x.savedAt, summary: x.summary, job: x.job }; });
+    return JSON.stringify(out, null, 1);
+  }
+  function exportFile() {
+    var text = exportText(), name = 'print-price-bench-' + new Date().toISOString().slice(0, 10) + '.json';
+    if (window.claude && typeof window.claude.use === 'function') {
+      if (!dlApi) { setText('xStatus', 'This view can\'t save files. Use Copy as text instead.'); return; }
+      dlApi.save({ filename: name, data: text }).then(function () { setText('xStatus', 'Exported ' + name); }, function (e) {
+        setText('xStatus', e && (e.code === 'host_unavailable' || e.code === 'unavailable') ? 'This app can\'t save files. Use Copy as text instead.' : 'Not saved.');
+      });
+      return;
+    }
+    try {
+      var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      setText('xStatus', 'Exported ' + name);
+    } catch (e) { setText('xStatus', 'Could not save a file here. Use Copy as text instead.'); }
+  }
+  function readImport(text) {
+    var d;
+    try { d = JSON.parse(String(text).trim()); } catch (e) { throw new Error('That isn\'t an export. Copy the whole text, from the first { to the last }.'); }
+    if (!d || d.app !== 'print-price-bench' || !d.settings || typeof d.settings !== 'object') throw new Error('That isn\'t a Print Price Bench export.');
+    var st = d.settings, jobs = Array.isArray(d.jobs) ? d.jobs.filter(function (x) { return x && x.job && typeof x.job === 'object' && x.name; }) : [];
+    function cnt(a) { return Array.isArray(a) ? a.length : 0; }
+    pendingImport = { settings: st, jobs: jobs };
+    setText('xSummary', 'From an export made ' + (d.exportedAt ? new Date(d.exportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'earlier') + ': ' +
+      cnt(st.printers) + ' printers, ' + cnt(st.materials) + ' filaments, ' + cnt(st.overhead) + ' overhead costs, ' + cnt(st.channels) + ' sales channels' +
+      (jobs.length ? ' and ' + jobs.length + (jobs.length === 1 ? ' saved job' : ' saved jobs') : '') + '. Importing replaces the shop settings here.');
+    $('xConfirm').hidden = false; $('xPasteBox').hidden = true; setText('xStatus', '');
+  }
+  function importJobs(jobs) {
+    var count = 0;
+    return jobs.reduce(function (p, x) {
+      return p.then(function () {
+        var rec = { name: String(x.name).slice(0, 120), savedAt: +x.savedAt || Date.now(), summary: (x.summary && typeof x.summary === 'object') ? x.summary : {}, job: x.job };
+        if (store.mode === 'db') {
+          var ex = store.jobs.filter(function (j) { return j.name === rec.name; })[0];
+          var ref = ex ? store.db.collection('jobs').doc(ex.id) : store.db.collection('jobs').doc();
+          return ref.set(rec).then(function () { count++; }, function (e) { onWriteError(e); saveLocalJob(rec); count++; });
+        }
+        saveLocalJob(rec); count++;
+      });
+    }, Promise.resolve()).then(function () { return count; });
+  }
+  function doImport() {
+    var d = pendingImport; pendingImport = null; $('xConfirm').hidden = true; if (!d) return;
+    applySettings(d.settings);
+    J.fil.forEach(function (f) { var m = S.materials.filter(function (x) { return x.name === f.mat; })[0]; if (m) f.perkg = m.perkg; });
+    renderLists(); render(); saveSettings(); saveDraft();
+    setText('xStatus', 'Importing…');
+    importJobs(d.jobs).then(function (c) { setText('xStatus', 'Imported your shop settings' + (c ? ' and ' + c + (c === 1 ? ' saved job' : ' saved jobs') : '') + '.'); });
+  }
+  $('xFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    f.text().then(function (t) { try { readImport(t); } catch (err) { setText('xStatus', err.message); } }, function () { setText('xStatus', 'That file could not be read.'); });
+  });
+
   // ---------- events ----------
   function onEdit(el) {
     var path = el.getAttribute('data-b');
@@ -1391,6 +1472,13 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       case 'copyQuote': copy(quoteText()); break;
       case 'copySheet': copy(sheetText()); break;
       case 'saveJob': saveJob(); break;
+      case 'xSave': exportFile(); break;
+      case 'xCopy': copy(exportText(), 'xStatus', 'xBox'); break;
+      case 'xPasteBtn': $('xPasteBox').hidden = false; $('xConfirm').hidden = true; $('xPaste').value = ''; $('xPaste').focus(); break;
+      case 'xPasteNo': $('xPasteBox').hidden = true; break;
+      case 'xPasteGo': try { readImport($('xPaste').value); } catch (err) { setText('xStatus', err.message); } break;
+      case 'xYes': doImport(); break;
+      case 'xNo': pendingImport = null; $('xConfirm').hidden = true; setText('xStatus', ''); break;
     }
   });
 

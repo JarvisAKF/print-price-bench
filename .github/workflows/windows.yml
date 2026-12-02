@@ -1,12 +1,17 @@
 name: Windows program
 
 # Builds the Windows installer and portable .exe.
-# Push a tag like v1.0.1 to build and attach them to a GitHub release,
-# or run it by hand from the Actions tab to get them as a download on the run page.
+# Run it from the Actions tab with "Make a release" ticked to publish them as release v<package.json version>,
+# or push a tag like v1.0.1. Without a release, the .exe files are a download on the run's page.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a release (tag v + the version in package.json)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,12 +31,13 @@ jobs:
           name: print-price-bench-windows
           path: dist/*.exe
       - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" dist/*.exe \
-            --title "Print Price Bench ${{ github.ref_name }}" \
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then TAG="$GITHUB_REF_NAME"; else TAG="v$(node -p "require('./package.json').version")"; fi
+          gh release create "$TAG" dist/*.exe --target "$GITHUB_SHA" \
+            --title "Print Price Bench $TAG" \
             --notes "Windows: download Print-Price-Bench-Setup to install, or the portable .exe to run it without installing. Windows may warn that the publisher is unknown, because the program isn't code-signed: choose More info, then Run anyway." \
-            || gh release upload "${{ github.ref_name }}" dist/*.exe --clobber
+            || gh release upload "$TAG" dist/*.exe --clobber

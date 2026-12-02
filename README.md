@@ -38,7 +38,8 @@ your own with a plug-in power meter.
 3. Run `python3 tools/make_web.py` to rebuild `docs/` (the web app and its offline cache version).
    `python3 tools/make_icons.py` redraws the icons if they change.
 4. Commit and push. GitHub Pages serves `docs/` from `main`.
-5. Push a tag `vX.Y.Z` to build the Windows program and attach it to a release (`.github/workflows/windows.yml`).
+5. For the Windows program, run **Windows program** from the Actions tab with **Make a release** ticked. It builds
+   the installer and portable .exe and publishes them as release `vX.Y.Z` (`.github/workflows/windows.yml`).
 
 `npm install` then `npm start` runs the desktop program locally.
 

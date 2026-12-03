@@ -237,8 +237,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
 
 <div class="strip" aria-label="Summary">
   <div class="wrap">
-    <div class="cell"><span class="nm">Price per part</span><span class="v" id="stPrice">–</span><span class="sub" id="stPriceSub"></span></div>
-    <div class="cell"><span class="nm">Profit per part</span><span class="v" id="stProfit">–</span><span class="sub" id="stProfitSub"></span></div>
+    <div class="cell"><span class="nm" id="stPriceNm">Price per part</span><span class="v" id="stPrice">–</span><span class="sub" id="stPriceSub"></span></div>
+    <div class="cell"><span class="nm" id="stProfitNm">Profit per part</span><span class="v" id="stProfit">–</span><span class="sub" id="stProfitSub"></span></div>
     <div class="cell"><span class="nm">Your time pays</span><span class="v" id="stHourly">–</span><span class="sub" id="stHourlySub"></span></div>
   </div>
 </div>
@@ -283,8 +283,12 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
         <div class="field"><label for="j_perPlate" id="perPlateLbl">Parts per plate</label><div class="inp"><input id="j_perPlate" type="number" inputmode="numeric" min="1" step="1" data-b="j.perPlate"><span class="unit">pcs</span></div><span class="hint" id="platesHint"></span></div>
         <div class="field"><label for="j_plateSet">Plates in one set</label><div class="inp"><input id="j_plateSet" type="number" inputmode="numeric" min="1" step="1" data-b="j.plateSet"><span class="unit">plates</span></div><span class="hint">1 for a single plate. A multi-plate import sets this, and the parts, time and grams then cover the whole set.</span></div>
       </div>
+      <div class="seg" role="radiogroup" aria-label="What you put a price on">
+        <input type="radio" name="priceBy" id="by-part" value="part" data-b="j.priceBy"><label for="by-part">Price per part<small>Each piece sells on its own</small></label>
+        <input type="radio" name="priceBy" id="by-set" value="set" data-b="j.priceBy"><label for="by-set">Price per set<small>The pieces sell together, like a kit</small></label>
+      </div>
       <div class="seg" role="radiogroup" aria-label="How it ships">
-        <input type="radio" name="ship" id="ship-each" value="each" data-b="j.shipMode"><label for="ship-each">Each part is its own sale<small>Packed and shipped one by one</small></label>
+        <input type="radio" name="ship" id="ship-each" value="each" data-b="j.shipMode"><label for="ship-each"><span id="shipEachLbl">Each part is its own sale</span><small>Packed and shipped one by one</small></label>
         <input type="radio" name="ship" id="ship-one" value="one" data-b="j.shipMode"><label for="ship-one">All in one order<small>One box, one customer</small></label>
       </div>
     </div>
@@ -312,7 +316,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       <div class="rows" id="filRows"></div>
       <div class="btnrow"><button class="btn ghost" type="button" id="addFil">Add filament</button></div>
       <div class="grid">
-        <div class="field"><label for="j_purge">Purge and prime tower waste</label><div class="inp"><input id="j_purge" type="number" inputmode="decimal" min="0" step="any" data-b="j.purge"><span class="unit">g/plate</span></div><span class="hint">Multicolor only, if the slicer doesn't already count it. Often 5–30 g per color change.</span></div>
+        <div class="field"><label for="j_purge">Purge and prime tower waste</label><div class="inp"><input id="j_purge" type="number" inputmode="decimal" min="0" step="any" data-b="j.purge"><span class="unit" id="purgeUnit">g/plate</span></div><span class="hint">Multicolor only, if the slicer doesn't already count it. Often 5–30 g per color change.</span></div>
       </div>
     </div>
   </details>
@@ -464,8 +468,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   <section class="card" aria-labelledby="h-check">
     <h3 id="h-check">Check a price</h3>
     <div class="grid">
-      <div class="field"><label for="j_myPrice">Price per part</label><div class="inp"><span class="pre">$</span><input id="j_myPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="suggested" data-b="j.myPrice"></div><span class="hint">Blank uses the suggested price</span></div>
-      <div class="field"><label class="lbl">You keep per part</label><div class="hero"><strong id="keep" style="font-size:28px">–</strong></div></div>
+      <div class="field"><label for="j_myPrice" id="myPriceLbl">Price per part</label><div class="inp"><span class="pre">$</span><input id="j_myPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="suggested" data-b="j.myPrice"></div><span class="hint">Blank uses the suggested price</span></div>
+      <div class="field"><label class="lbl" id="keepLbl">You keep per part</label><div class="hero"><strong id="keep" style="font-size:28px">–</strong></div></div>
     </div>
     <dl class="kv" id="checkKv"></dl>
   </section>
@@ -474,7 +478,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     <h3 id="h-money">Where each sale's money goes</h3>
     <div class="bar" id="bar" role="img"></div>
     <div class="legend" id="legend"></div>
-    <p class="foot">Price plus shipping charged, per part, at the price you're checking.</p>
+    <p class="foot" id="barFoot">Price plus shipping charged, per part, at the price you're checking.</p>
   </section>
 
   <section class="card" aria-labelledby="h-detail">
@@ -490,8 +494,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
 
   <section class="card" aria-labelledby="h-qty">
     <h3 id="h-qty">By quantity</h3>
-    <div class="tablewrap"><table><thead><tr><th scope="col">Qty</th><th scope="col">Cost/part</th><th scope="col">Price/part</th><th scope="col">Order</th></tr></thead><tbody id="qtyBody"></tbody></table></div>
-    <p class="foot">Setup, prep and design spread over more parts. Use it for quantity breaks on custom orders.</p>
+    <div class="tablewrap"><table><thead><tr><th scope="col" id="qtyTh">Qty</th><th scope="col" id="qtyCostTh">Cost/part</th><th scope="col" id="qtyPriceTh">Price/part</th><th scope="col">Order</th></tr></thead><tbody id="qtyBody"></tbody></table></div>
+    <p class="foot">Setup, prep and design spread over more units. Use it for quantity breaks on custom orders.</p>
   </section>
 
   <section class="card" aria-labelledby="h-sanity">
@@ -580,7 +584,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   };
 
   var BLANK_JOB = {
-    name: '', mode: 'product', qty: 1, perPlate: 1, plateSet: 1, shipMode: 'each',
+    name: '', mode: 'product', qty: 1, perPlate: 1, plateSet: 1, priceBy: 'part', shipMode: 'each',
     printer: 0, hours: 0, mins: 0, dryHrs: 0, chamber: false,
     fil: [{ mat: 'PLA', g: 0, perkg: 18 }], purge: 0,
     prepMin: 0, setupMin: 0, postMin: 0, assyMin: 0, packMin: 0, adminMin: 0,
@@ -658,7 +662,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     $('filRows').innerHTML = J.fil.map(function (f, i) {
       return '<div class="row fil">' +
         '<div class="field fmat"><label for="fil_m' + i + '">Material</label><div class="inp"><select id="fil_m' + i + '" data-b="j.fil.' + i + '.mat" data-matsel="' + i + '">' + matOptions(f.mat) + '</select></div></div>' +
-        '<div class="field"><label for="fil_g' + i + '">Grams per plate</label><div class="inp"><input id="fil_g' + i + '" type="number" inputmode="decimal" min="0" step="any" data-b="j.fil.' + i + '.g"><span class="unit">g</span></div></div>' +
+        '<div class="field"><label for="fil_g' + i + '">Grams per ' + (n(J.plateSet) > 1 ? 'set' : 'plate') + '</label><div class="inp"><input id="fil_g' + i + '" type="number" inputmode="decimal" min="0" step="any" data-b="j.fil.' + i + '.g"><span class="unit">g</span></div></div>' +
         '<div class="field"><label for="fil_p' + i + '">Price</label><div class="inp"><span class="pre">$</span><input id="fil_p' + i + '" type="number" inputmode="decimal" min="0" step="any" data-b="j.fil.' + i + '.perkg"><span class="unit">/kg</span></div></div>' +
         (J.fil.length > 1 ? '<button class="x" type="button" data-delfil="' + i + '" aria-label="Remove this filament">×</button>' : '<span></span>') +
         '</div>';
@@ -735,7 +739,9 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     var ppp = Math.max(1, Math.round(n(J.perPlate) || 1));
     var B = Math.ceil(Q / ppp);
     var PS = Math.max(1, Math.round(n(J.plateSet) || 1));
-    var O = J.shipMode === 'one' ? 1 : Q;
+    var bySet = J.priceBy === 'set';
+    var U = bySet ? B : Q, uw = bySet ? 'set' : 'part';
+    var O = J.shipMode === 'one' ? 1 : U;
     var hrs = n(J.hours) + n(J.mins) / 60;
     var pr = S.printers[+J.printer] || S.printers[0];
     var watts = J.chamber ? n(pr.wattsHot) : n(pr.watts);
@@ -778,18 +784,18 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     var R = solve(n(J.margin) / 100, n(J.markup) / 100, J.method);
     var impossible = !isFinite(R);
     if (!impossible) R = Math.max(R, 0) * (1 + n(J.rush) / 100);
-    var raw = R / Q;
+    var raw = R / U;
     var P = roundPrice(raw, J.round);
     var minHit = false;
-    if (n(J.minOrder) > 0 && P * Q + shipIn < n(J.minOrder)) { P = Math.ceil((n(J.minOrder) - shipIn) / Q * 100) / 100; minHit = true; }
-    var be = solve(0, 0, 'margin') / Q;
+    if (n(J.minOrder) > 0 && P * U + shipIn < n(J.minOrder)) { P = Math.ceil((n(J.minOrder) - shipIn) / U * 100) / 100; minHit = true; }
+    var be = solve(0, 0, 'margin') / U;
 
     var designHrsShare = n(J.designHrs) * dShare;
     var youHrs = laborMin / 60 + designHrsShare;
     var youPay = c.labor + n(J.designHrs) * n(S.designRate) * dShare;
 
     function evaluate(price) {
-      var rev = price * Q, gross = rev + shipIn;
+      var rev = price * U, gross = rev + shipIn;
       var fees = p * gross + fx;
       if (ch.id === 'etsy' && J.offsite) fees -= Math.max(0, n(S.offsitePct) / 100 * gross - 100 * O);
       if (ch.id === 'fb' && O > 0) fees = Math.max(fees, 0.8 * O);
@@ -797,7 +803,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       return { price: price, rev: rev, gross: gross, fees: fees, profit: profit, margin: rev > 0 ? profit / rev : NaN,
         hourly: youHrs > 0 ? (youPay + profit) / youHrs : NaN, afterTax: profit > 0 ? profit * (1 - n(S.tax) / 100) : profit };
     }
-    return { Q: Q, B: B, PS: PS, O: O, ppp: ppp, hrs: hrs, gPlate: gPlate, c: c, cost: cost, ch: ch, p: p, fx: fx, shipIn: shipIn,
+    return { Q: Q, U: U, uw: uw, B: B, PS: PS, O: O, ppp: ppp, hrs: hrs, gPlate: gPlate, c: c, cost: cost, ch: ch, p: p, fx: fx, shipIn: shipIn,
       P: P, raw: raw, be: be, impossible: impossible, minHit: minHit, laborMin: laborMin, youHrs: youHrs, youPay: youPay,
       designFull: designFull, dShare: dShare, ohMonth: ohMonth, watts: watts, pr: pr, evaluate: evaluate };
   }
@@ -825,7 +831,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     $('j_myPrice').placeholder = 'suggested';
 
     var r = calc();
-    var Q = r.Q, c = r.c;
+    var Q = r.Q, U = r.U, uw = r.uw, c = r.c;
     var my = J.myPrice === '' || J.myPrice == null ? null : n(J.myPrice);
     var priceUsed = my != null ? my : r.P;
     var ev = r.evaluate(priceUsed);
@@ -833,16 +839,17 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
 
     // section sums
     var nPl = r.B * r.PS, unit = r.PS > 1 ? 'set' : 'plate';
-    setText('perPlateLbl', 'Parts per ' + unit); setText('hoursLbl', 'Print time per ' + unit); setText('gramsLbl', 'Grams per ' + unit);
+    setText('perPlateLbl', 'Parts per ' + unit); setText('hoursLbl', 'Print time per ' + unit); setText('gramsLbl', 'Grams per ' + unit); setText('purgeUnit', 'g/' + unit);
+    document.querySelectorAll('label[for^=fil_g]').forEach(function (l) { l.textContent = 'Grams per ' + unit; });
     setText('sumJob', Q + ' pcs · ' + (r.PS > 1 ? r.B + (r.B === 1 ? ' set' : ' sets') + ' of ' + r.PS + ' plates' : nPl + (nPl === 1 ? ' plate' : ' plates')) + ' · ' + r.O + (r.O === 1 ? ' order' : ' orders'));
     setText('platesHint', (r.PS > 1 ? r.B + (r.B === 1 ? ' set, ' : ' sets, ') + nPl + ' plates' : nPl + (nPl === 1 ? ' plate' : ' plates')) + ', ' + hrsTxt(r.hrs * r.B) + ' of printing');
-    setText('sumPrint', money((c.power + c.wear) / Q) + '/part');
+    setText('sumPrint', money((c.power + c.wear) / U) + '/' + uw);
     setText('printerHint', money(machineRate(r.pr)) + '/h wear · ' + r.watts + ' W · ' + money(r.watts / 1000 * n(S.kwh)) + '/h power');
-    setText('sumFil', Math.round(r.gPlate * r.B / Q * 10) / 10 + ' g · ' + money(c.material / Q) + '/part');
-    setText('sumTime', hrsTxt(r.laborMin / 60 / Q) + ' · ' + money(c.labor / Q) + '/part');
-    setText('sumDesign', money(c.design / Q) + '/part');
-    setText('sumParts', money(c.parts / Q) + '/part');
-    setText('sumShip', money((c.packaging + c.label) / Q) + '/part · ' + r.ch.name);
+    setText('sumFil', Math.round(r.gPlate * r.B / U * 10) / 10 + ' g · ' + money(c.material / U) + '/' + uw);
+    setText('sumTime', hrsTxt(r.laborMin / 60 / U) + ' · ' + money(c.labor / U) + '/' + uw);
+    setText('sumDesign', money(c.design / U) + '/' + uw);
+    setText('sumParts', money(c.parts / U) + '/' + uw);
+    setText('sumShip', money((c.packaging + c.label) / U) + '/' + uw + ' · ' + r.ch.name);
     setText('sumPricing', (J.method === 'margin' ? n(J.margin) + '% margin' : n(J.markup) + '% markup') + ' · ' + n(J.fail) + '% fails');
     setText('sumSettings', S.printers.length + (S.printers.length === 1 ? ' printer' : ' printers') + ' · ' + money0(r.ohMonth) + '/mo overhead');
     setText('channelHint', (CH_NOTES[r.ch.id] ? CH_NOTES[r.ch.id] + ' · ' : '') + n(r.ch.pct) + '% + ' + money(n(r.ch.fixed)) + ' per order');
@@ -860,17 +867,21 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       setText('price', money(r.P)); $('priceWarn').hidden = !r.minHit;
       if (r.minHit) $('priceWarn').textContent = 'Raised to reach your ' + money(n(J.minOrder)) + ' minimum order.';
     }
-    setText('priceLabel', 'Per part' + (Q > 1 ? ' · ' + money(r.P * Q) + ' for ' + Q : ''));
+    setText('priceLabel', 'Per ' + uw + (U > 1 ? ' · ' + money(r.P * U) + ' for ' + U + (r.U === r.Q ? '' : ' sets') : '') + (uw === 'set' ? ' · ' + r.ppp + ' parts, ' + r.PS + (r.PS === 1 ? ' plate' : ' plates') + ' each' : ''));
+    setText('stPriceNm', 'Price per ' + uw); setText('stProfitNm', 'Profit per ' + uw); setText('myPriceLbl', 'Price per ' + uw); setText('keepLbl', 'You keep per ' + uw);
+    setText('shipEachLbl', 'Each ' + uw + ' is its own sale');
+    setText('barFoot', 'Price plus shipping charged, per ' + uw + ", at the price you're checking.");
+    setText('qtyTh', uw === 'set' ? 'Sets' : 'Qty'); setText('qtyCostTh', 'Cost/' + uw); setText('qtyPriceTh', 'Price/' + uw);
     var mp = marginPill(evS.margin); var pill = $('pricePill'); pill.className = 'pill ' + mp[0]; pill.textContent = mp[1];
     $('priceKv').innerHTML =
-      '<dt>Full cost per part</dt><dd>' + money(r.cost / Q) + '</dd>' +
+      '<dt>Full cost per ' + uw + '</dt><dd>' + money(r.cost / U) + '</dd>' +
       '<dt>Break-even price</dt><dd>' + (isFinite(r.be) ? money(Math.max(0, r.be)) : '–') + '</dd>' +
-      '<dt>Selling fees per part</dt><dd>' + money(evS.fees / Q) + '</dd>' +
+      '<dt>Selling fees per ' + uw + '</dt><dd>' + money(evS.fees / U) + '</dd>' +
       (r.shipIn > 0 ? '<dt>Shipping charged</dt><dd>' + money(r.shipIn) + (r.O > 1 ? ' total' : '') + '</dd>' : '') +
-      '<dt class="total">Order total</dt><dd class="total">' + money(r.P * Q + r.shipIn) + '</dd>';
+      '<dt class="total">Order total</dt><dd class="total">' + money(r.P * U + r.shipIn) + '</dd>';
 
     // check
-    var keepEl = $('keep'); keepEl.textContent = money(ev.profit / Q); keepEl.className = ev.profit < -0.004 ? 'neg' : '';
+    var keepEl = $('keep'); keepEl.textContent = money(ev.profit / U); keepEl.className = ev.profit < -0.004 ? 'neg' : '';
     var mp2 = marginPill(ev.margin);
     $('checkKv').innerHTML =
       '<dt>Margin</dt><dd><span class="pill ' + mp2[0] + '">' + pct(ev.margin) + ' · ' + mp2[1] + '</span></dd>' +
@@ -882,15 +893,15 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     // strip
     setText('stPrice', r.impossible ? '–' : money(priceUsed));
     setText('stPriceSub', my != null ? 'your price' : 'suggested');
-    var sp = $('stProfit'); sp.textContent = money(ev.profit / Q); sp.className = 'v' + (ev.profit < -0.004 ? ' neg' : '');
+    var sp = $('stProfit'); sp.textContent = money(ev.profit / U); sp.className = 'v' + (ev.profit < -0.004 ? ' neg' : '');
     setText('stProfitSub', pct(ev.margin) + ' margin');
     setText('stHourly', isFinite(ev.hourly) ? money(ev.hourly) + '/h' : '–');
-    setText('stHourlySub', hrsTxt(r.youHrs / Q) + ' per part');
+    setText('stHourlySub', hrsTxt(r.youHrs / U) + ' per ' + uw);
 
     // bar
     var seg = {
-      mat: (c.material + c.power + c.failed) / Q, wear: c.wear / Q, time: (c.labor + c.design) / Q,
-      parts: (c.parts + c.packaging) / Q, ship: c.label / Q, oh: (c.overhead + ev.fees) / Q, profit: Math.max(0, ev.profit / Q)
+      mat: (c.material + c.power + c.failed) / U, wear: c.wear / U, time: (c.labor + c.design) / U,
+      parts: (c.parts + c.packaging) / U, ship: c.label / U, oh: (c.overhead + ev.fees) / U, profit: Math.max(0, ev.profit / U)
     };
     var tot = 0; CATS.forEach(function (k) { tot += seg[k.k]; });
     var bar = '', leg = '', aria = [];
@@ -903,51 +914,51 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       leg += '<i style="background:var(--' + k.v + ')"></i><span>' + esc(k.name) + '</span><span class="n">' + money(v) + '</span><span class="p">' + Math.round(share * 100) + '%</span>';
       aria.push(k.name + ' ' + money(v));
     });
-    if (ev.profit < -0.004) leg += '<span></span><span class="neg">Loss</span><span class="n neg">' + money(ev.profit / Q) + '</span><span></span>';
-    $('bar').innerHTML = bar; $('bar').setAttribute('aria-label', 'Per part: ' + aria.join(', '));
+    if (ev.profit < -0.004) leg += '<span></span><span class="neg">Loss</span><span class="n neg">' + money(ev.profit / U) + '</span><span></span>';
+    $('bar').innerHTML = bar; $('bar').setAttribute('aria-label', 'Per ' + uw + ': ' + aria.join(', '));
     $('legend').innerHTML = leg;
 
     // detail
-    function row(label, v, extra) { return '<dt>' + label + (extra ? ' <span class="hint">' + extra + '</span>' : '') + '</dt><dd>' + money(v / Q) + '</dd>'; }
+    function row(label, v, extra) { return '<dt>' + label + (extra ? ' <span class="hint">' + extra + '</span>' : '') + '</dt><dd>' + money(v / U) + '</dd>'; }
     $('detailKv').innerHTML =
-      '<dt class="grp">Per part</dt><dd class="grp"></dd>' +
-      row('Filament', c.material, Math.round(r.gPlate * r.B / Q) + ' g') +
-      row('Electricity', c.power, hrsTxt(r.hrs * r.B / Q) + ' printing') +
+      '<dt class="grp">Per ' + uw + '</dt><dd class="grp"></dd>' +
+      row('Filament', c.material, Math.round(r.gPlate * r.B / U) + ' g') +
+      row('Electricity', c.power, hrsTxt(r.hrs * r.B / U) + ' printing') +
       row('Printer wear', c.wear) +
       row('Failed prints', c.failed, n(J.fail) + '%') +
-      row('Your time', c.labor, hrsTxt(r.laborMin / 60 / Q)) +
+      row('Your time', c.labor, hrsTxt(r.laborMin / 60 / U)) +
       row('Design and prototypes', c.design, J.mode === 'custom' ? 'billed here' : 'over ' + (n(J.amort) || 1) + ' sales') +
       row('Hardware, finishing, royalty', c.parts) +
       row('Packaging', c.packaging) +
       row('Shipping label', c.label) +
       row('Shop overhead', c.overhead, S.ohMode === 'hour' ? 'by print hour' : 'by order') +
-      '<dt class="total">Full cost</dt><dd class="total">' + money(r.cost / Q) + '</dd>' +
-      '<dt>Selling fees at your price</dt><dd>' + money(ev.fees / Q) + '</dd>' +
-      (r.shipIn > 0 ? '<dt>Shipping the buyer pays</dt><dd>−' + money(r.shipIn / Q) + '</dd>' : '');
+      '<dt class="total">Full cost</dt><dd class="total">' + money(r.cost / U) + '</dd>' +
+      '<dt>Selling fees at your price</dt><dd>' + money(ev.fees / U) + '</dd>' +
+      (r.shipIn > 0 ? '<dt>Shipping the buyer pays</dt><dd>−' + money(r.shipIn / U) + '</dd>' : '');
 
     // channels
     $('chBody').innerHTML = S.channels.map(function (ch) {
       var rc = calc({ channel: ch });
       var e = rc.evaluate(priceUsed);
-      return '<tr class="' + (ch.id === r.ch.id ? 'on' : '') + '"><td>' + esc(ch.name) + '</td><td>' + (rc.impossible ? '–' : money(rc.P)) + '</td><td class="' + (e.profit < 0 ? 'neg' : '') + '">' + money(e.profit / rc.Q) + '</td></tr>';
+      return '<tr class="' + (ch.id === r.ch.id ? 'on' : '') + '"><td>' + esc(ch.name) + '</td><td>' + (rc.impossible ? '–' : money(rc.P)) + '</td><td class="' + (e.profit < 0 ? 'neg' : '') + '">' + money(e.profit / rc.U) + '</td></tr>';
     }).join('');
 
     // quantity
-    var qs = [1, 5, 10, 25, 50, 100];
-    if (qs.indexOf(Q) === -1) { qs.push(Q); qs.sort(function (a, b) { return a - b; }); }
+    var qs = uw === 'set' ? [1, 2, 3, 5, 10, 25] : [1, 5, 10, 25, 50, 100];
+    if (qs.indexOf(U) === -1) { qs.push(U); qs.sort(function (a, b) { return a - b; }); }
     $('qtyBody').innerHTML = qs.map(function (q) {
-      var rq = calc({ qty: q });
-      return '<tr class="' + (q === Q ? 'on' : '') + '"><td>' + q + '</td><td>' + money(rq.cost / q) + '</td><td>' + (rq.impossible ? '–' : money(rq.P)) + '</td><td>' + (rq.impossible ? '–' : money(rq.P * q + rq.shipIn)) + '</td></tr>';
+      var rq = calc({ qty: uw === 'set' ? q * r.ppp : q });
+      return '<tr class="' + (q === U ? 'on' : '') + '"><td>' + q + '</td><td>' + money(rq.cost / q) + '</td><td>' + (rq.impossible ? '–' : money(rq.P)) + '</td><td>' + (rq.impossible ? '–' : money(rq.P * q + rq.shipIn)) + '</td></tr>';
     }).join('');
 
     // sanity
-    var gPart = r.gPlate * r.B / Q, hPart = r.hrs * r.B / Q;
-    var matPart = c.material / Q;
-    var shopQuote = (0.15 * gPart + 2 * hPart) + 5 / Q;
+    var gPart = r.gPlate * r.B / U, hPart = r.hrs * r.B / U;
+    var matPart = c.material / U;
+    var shopQuote = (0.15 * gPart + 2 * hPart) + 5 / U;
     var items = [];
     items.push('<li><span>Filament × 3 rule of thumb: <b>' + money(matPart * 3) + '</b></span><span class="hint">Your price is ' + (matPart > 0 ? (Math.round(priceUsed / matPart * 10) / 10) + '×' : '–') + ' the filament. Guides warn ×3 leaves out time, wear and fees.</span></li>');
-    items.push('<li><span>Print-shop style quote: <b>' + money(shopQuote) + '</b>/part</span><span class="hint">$0.15/g + $2 per print hour + $5 setup per job, a common service-bureau structure</span></li>');
-    items.push('<li><span>You earn <b>' + (gPart > 0 ? money(priceUsed / gPart) : '–') + '/g</b> and <b>' + (hPart > 0 ? money(priceUsed / hPart) : '–') + '</b> per print hour</span><span class="hint">' + hrsTxt(hPart) + ' of printer time per part</span></li>');
+    items.push('<li><span>Print-shop style quote: <b>' + money(shopQuote) + '</b>/' + uw + '</span><span class="hint">$0.15/g + $2 per print hour + $5 setup per job, a common service-bureau structure</span></li>');
+    items.push('<li><span>You earn <b>' + (gPart > 0 ? money(priceUsed / gPart) : '–') + '/g</b> and <b>' + (hPart > 0 ? money(priceUsed / hPart) : '–') + '</b> per print hour</span><span class="hint">' + hrsTxt(hPart) + ' of printer time per ' + uw + '</span></li>');
     var lo = n(J.mktLow), hi = n(J.mktHigh);
     if (lo > 0 || hi > 0) {
       var cls, txt;
@@ -962,18 +973,18 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     $('checks').innerHTML = items.join('');
 
     // goal
-    var perPartTake = ev.afterTax / Q;
+    var perPartTake = ev.afterTax / U;
     var goal = n(S.goal);
     if (goal > 0 && perPartTake > 0.004) {
       var units = Math.ceil(goal / perPartTake);
       var phrs = units * hPart;
       $('goalKv').innerHTML =
-        '<dt>Parts to sell a month</dt><dd>' + units.toLocaleString('en-US') + '</dd>' +
+        '<dt>' + (uw === 'set' ? 'Sets' : 'Parts') + ' to sell a month</dt><dd>' + units.toLocaleString('en-US') + '</dd>' +
         '<dt>Printer hours needed</dt><dd>' + Math.round(phrs).toLocaleString('en-US') + ' h</dd>' +
         '<dt>Share of your ' + Math.round(n(S.hoursMo)) + ' printer hours</dt><dd class="' + (phrs > n(S.hoursMo) ? 'neg' : '') + '">' + pct(phrs / Math.max(1, n(S.hoursMo))) + '</dd>' +
-        '<dt>Your hands-on hours</dt><dd>' + Math.round(units * r.youHrs / Q).toLocaleString('en-US') + ' h</dd>';
+        '<dt>Your hands-on hours</dt><dd>' + Math.round(units * r.youHrs / U).toLocaleString('en-US') + ' h</dd>';
     } else {
-      $('goalKv').innerHTML = '<dt>Raise the price until each part makes a profit to plan a month.</dt><dd></dd>';
+      $('goalKv').innerHTML = '<dt>Raise the price until each ' + uw + ' makes a profit to plan a month.</dt><dd></dd>';
     }
 
     // examples
@@ -987,11 +998,11 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
 
   // ---------- copy texts ----------
   function quoteText() {
-    var r = lastCalc.r, P = lastCalc.priceUsed, Q = r.Q;
+    var r = lastCalc.r, P = lastCalc.priceUsed, Q = r.U;
     var lines = [];
     lines.push('Quote: ' + (J.name || '3D printed part'));
     lines.push('');
-    lines.push(Q + ' × ' + money(P) + ' = ' + money(P * Q));
+    lines.push(Q + (r.uw === 'set' ? (Q === 1 ? ' set' : ' sets') + ' (' + r.ppp + ' parts each)' : '') + ' × ' + money(P) + ' = ' + money(P * Q));
     if (r.shipIn > 0) lines.push('Shipping: ' + money(r.shipIn));
     lines.push('Total: ' + money(P * Q + r.shipIn));
     lines.push('');
@@ -1005,15 +1016,15 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     return lines.join('\n');
   }
   function sheetText() {
-    var r = lastCalc.r, ev = lastCalc.ev, Q = r.Q, c = r.c;
+    var r = lastCalc.r, ev = lastCalc.ev, Q = r.U, c = r.c, uw = '/' + r.uw;
     var L = [];
-    L.push('Cost sheet: ' + (J.name || 'untitled') + ' (' + Q + ' pcs, ' + r.B * r.PS + ' plates, ' + r.ch.name + ')');
+    L.push('Cost sheet: ' + (J.name || 'untitled') + ' (' + r.Q + ' pcs, ' + (r.uw === 'set' ? r.U + (r.U === 1 ? ' set, ' : ' sets, ') : '') + r.B * r.PS + ' plates, ' + r.ch.name + ')');
     [['Filament', c.material], ['Electricity', c.power], ['Printer wear', c.wear], ['Failed prints', c.failed], ['Your time', c.labor], ['Design and prototypes', c.design], ['Hardware, finishing, royalty', c.parts], ['Packaging', c.packaging], ['Shipping label', c.label], ['Shop overhead', c.overhead]].forEach(function (x) {
-      L.push('  ' + x[0] + ': ' + money(x[1] / Q) + '/part');
+      L.push('  ' + x[0] + ': ' + money(x[1] / Q) + uw);
     });
-    L.push('Full cost: ' + money(r.cost / Q) + '/part');
-    L.push('Break-even: ' + money(r.be) + '/part');
-    L.push('Price: ' + money(lastCalc.priceUsed) + '/part, fees ' + money(ev.fees / Q) + ', profit ' + money(ev.profit / Q) + ' (' + pct(ev.margin) + ')');
+    L.push('Full cost: ' + money(r.cost / Q) + uw);
+    L.push('Break-even: ' + money(r.be) + uw);
+    L.push('Price: ' + money(lastCalc.priceUsed) + uw + ', fees ' + money(ev.fees / Q) + ', profit ' + money(ev.profit / Q) + ' (' + pct(ev.margin) + ')');
     L.push('Your time pays: ' + (isFinite(ev.hourly) ? money(ev.hourly) + '/h' : '–'));
     return L.join('\n');
   }
@@ -1237,7 +1248,9 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     }
     if (pl.objects > 0) { J.perPlate = pl.objects; if (n(J.qty) < pl.objects) J.qty = pl.objects; }
     J.plateSet = pl.all ? pl.count : 1;
-    if (pl.all && J.mode === 'custom') J.qty = Math.max(1, pl.objects || n(J.qty));
+    if (wasExample) { J.mktLow = ''; J.mktHigh = ''; J.myPrice = ''; }
+    if (pl.all) { J.priceBy = 'set'; J.shipMode = 'one'; if (pl.objects > 0) J.qty = pl.objects; }
+    else if (J.priceBy === 'set') J.priceBy = 'part';
     J.chamber = pl.fils.some(function (f) { return isHot(f.type); });
     imp.printerIdx = matchPrinter(imp.printer);
     if (imp.printerIdx >= 0) J.printer = imp.printerIdx;
@@ -1263,7 +1276,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       }).join(', ') + '</li>');
       li.push('<li>Purge and prime tower are already in these grams, so the waste field is set to 0</li>');
     } else li.push('<li>No filament use found in this file</li>');
-    if (pl.all) li.push('<li>All <b>' + pl.count + ' plates</b> added together as one set. Plate setup time counts ' + pl.count + ' times per set.</li>');
+    if (pl.all) li.push('<li>All <b>' + pl.count + ' plates</b> added together as one set, priced per set and sold as one order. Plate setup time counts ' + pl.count + ' times per set. Change these under The job if the pieces sell on their own.</li>');
     li.push('<li>Parts per ' + (pl.all ? 'set' : 'plate') + ' <b>' + (pl.objects > 0 ? pl.objects : '–') + '</b>' + (pl.objects > 0 ? ', one per object' + (pl.all ? ' on all plates' : ' on the plate') : ', not in file, so it stays as you set it') + '</li>');
     li.push('<li>Chamber heater <b>' + (J.chamber ? 'on' : 'off') + '</b>' + (J.chamber ? ', for ' + esc(pl.fils.filter(function (f) { return isHot(f.type); }).map(function (f) { return f.type; }).join(', ')) : '') + '</li>');
     var prTxt, prBtn = '';
@@ -1334,7 +1347,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     S = m;
     renderLists(); render();
   }
-  function jobSummary() { var r = lastCalc.r; return { price: lastCalc.priceUsed, qty: r.Q, channel: r.ch.name, mode: J.mode }; }
+  function jobSummary() { var r = lastCalc.r; return { price: lastCalc.priceUsed, qty: r.Q, unit: r.uw, sets: r.U, channel: r.ch.name, mode: J.mode }; }
   function saveJob() {
     var name = (J.name || '').trim() || 'Untitled job';
     var rec = { name: name, savedAt: Date.now(), summary: jobSummary(), job: clone(J) };
@@ -1367,7 +1380,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       var del = pendingDelete === x.id
         ? '<button class="chip" type="button" data-delyes="' + esc(x.id) + '">Delete</button><button class="chip" type="button" data-delno="1">Keep</button>'
         : '<button class="chip" type="button" data-load="' + esc(x.id) + '">Open</button><button class="x" type="button" data-deljob="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">×</button>';
-      return '<div class="saved-item"><div class="t"><strong>' + esc(x.name) + '</strong><span>' + (isFinite(s.price) ? money(s.price) + '/part · ' : '') + (s.qty || '') + ' pcs · ' + esc(s.channel || '') + ' · ' + d + '</span></div>' + del + '</div>';
+      return '<div class="saved-item"><div class="t"><strong>' + esc(x.name) + '</strong><span>' + (isFinite(s.price) ? money(s.price) + '/' + (s.unit === 'set' ? 'set' : 'part') + ' · ' : '') + (s.unit === 'set' && s.sets ? s.sets + (s.sets === 1 ? ' set · ' : ' sets · ') : '') + (s.qty || '') + ' pcs · ' + esc(s.channel || '') + ' · ' + d + '</span></div>' + del + '</div>';
     }).join('');
   }
   function loadJob(id) {

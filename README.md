@@ -27,7 +27,9 @@ are read locally, never uploaded. To use the same printers, filament prices and 
 
 A job on several plates is priced as one set: in the slicer press **Slice all**, then **Export all sliced file**, and
 drop that one `.gcode.3mf`. Or drop several `.gcode` files at once. Print time, grams and parts are added up, and plate
-setup time counts once per plate. The plate picker can still price a single plate on its own.
+setup time counts once per plate. A multi-plate import is priced **per set** and sold as **one order**, like a kit; switch
+to "Price per part" or "Each set is its own sale" under The job if the pieces sell on their own. The plate picker can
+still price a single plate on its own.
 
 ## Defaults
 

@@ -410,7 +410,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       <h3 class="subhead">Printers</h3>
       <p class="note">Wear per hour = (price + upgrades − resale value) ÷ life hours, plus parts and maintenance per hour. Watts are averages while printing, not the power supply rating. A plug-in meter on one real print gives you the true number.</p>
       <div class="rows" id="printerRows"></div>
-      <div class="btnrow"><button class="btn ghost" type="button" id="addPrinter">Add printer</button></div>
+      <div class="grid"><div class="field wide"><label for="catPick">Add a printer from the list</label><div class="inp"><select id="catPick"></select></div><span class="hint">Fills in typical price, power and wear. The numbers are estimates: put in what you paid and, if you have a plug-in meter, the watts you measure.</span></div></div>
+      <div class="btnrow"><button class="btn" type="button" id="addCat">Add this printer</button><button class="btn ghost" type="button" id="addPrinter">Add a blank printer</button></div>
 
       <h3 class="subhead">Filament prices</h3>
       <p class="note">Price per kg after shipping and tax. Changing these updates the filament rows that use them.</p>
@@ -669,6 +670,13 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     }).join('');
   }
   function renderPrinters() {
+    var pick = $('catPick');
+    if (pick && !pick.options.length) {
+      var brands = []; CATALOG.forEach(function (c) { if (brands.indexOf(c.brand) < 0) brands.push(c.brand); });
+      pick.innerHTML = brands.map(function (b) {
+        return '<optgroup label="' + esc(b) + '">' + CATALOG.map(function (c, i) { return c.brand === b ? '<option value="' + i + '">' + esc(c.name) + ' · $' + c.price.toLocaleString('en-US') + ' · ' + c.watts + '/' + c.wattsHot + ' W</option>' : ''; }).join('') + '</optgroup>';
+      }).join('');
+    }
     $('printerRows').innerHTML = S.printers.map(function (p, i) {
       var b = 's.printers.' + i + '.';
       function f(key, label, unit, pre, hint) {
@@ -684,7 +692,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
         f('life', 'Expected life', 'h', '', '5,000–8,000 h is typical') +
         f('maint', 'Parts and maintenance', '/h', '$', 'Nozzles, belts, plates: $0.06–0.13/h') +
         f('watts', 'Average draw', 'W', '', 'Chamber heater off') +
-        f('wattsHot', 'Average draw, chamber on', 'W', '', '') +
+        f('wattsHot', 'Average draw, chamber on', 'W', '', 'No heater: printing ABS or ASA') +
         '</div><div class="derived" id="prDerived' + i + '"></div></div>';
     }).join('');
   }
@@ -1037,12 +1045,55 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   }
 
   // ---------- slicer import ----------
-  var KNOWN_PRINTERS = {
-    qidiplus5: { name: 'QIDI Plus5', price: 749, upgrades: 100, resale: 150, life: 6000, maint: 0.10, watts: 190, wattsHot: 500 },
-    qidiplus4: { name: 'QIDI Plus 4', price: 799, upgrades: 0, resale: 150, life: 6000, maint: 0.10, watts: 150, wattsHot: 380 },
-    flashforgecreator5pro: { name: 'Flashforge Creator 5 Pro', price: 849, upgrades: 0, resale: 150, life: 6000, maint: 0.14, watts: 180, wattsHot: 420 },
-    flashforgecreator5: { name: 'Flashforge Creator 5', price: 699, upgrades: 0, resale: 120, life: 6000, maint: 0.14, watts: 170, wattsHot: 170 }
-  };
+  // Typical US street price late 2026 (standalone, no AMS/Box/CFS), resale guess, life (h), parts $/h, average watts
+  // printing and with chamber heater on (or, without one, printing ABS/ASA on a hot bed). Estimates: edit in Shop settings.
+  var CATALOG = [
+    ['Bambu Lab', 'A1 mini', 219, 40, 5000, 0.06, 80, 95],
+    ['Bambu Lab', 'A1', 299, 50, 5000, 0.06, 95, 140],
+    ['Bambu Lab', 'P1S', 399, 75, 6000, 0.08, 105, 150],
+    ['Bambu Lab', 'P2S', 549, 100, 6000, 0.08, 110, 165],
+    ['Bambu Lab', 'X1 Carbon', 1199, 250, 8000, 0.10, 105, 150, ['bambulabx1c', 'x1carbon']],
+    ['Bambu Lab', 'H2S', 1199, 250, 8000, 0.10, 170, 420],
+    ['Bambu Lab', 'H2D', 1549, 300, 8000, 0.12, 180, 450],
+    ['Bambu Lab', 'H2C', 2199, 400, 8000, 0.14, 190, 460],
+    ['QIDI', 'Q2C', 349, 60, 5000, 0.08, 110, 170],
+    ['QIDI', 'Q2', 499, 90, 6000, 0.09, 130, 330],
+    ['QIDI', 'Q1 Pro', 459, 80, 6000, 0.09, 120, 260],
+    ['QIDI', 'Plus 4', 799, 150, 6000, 0.10, 150, 380],
+    ['QIDI', 'Plus5', 749, 150, 6000, 0.10, 190, 500],
+    ['QIDI', 'X-Max 3', 899, 150, 6000, 0.10, 170, 380],
+    ['QIDI', 'Max4', 1049, 200, 6000, 0.10, 220, 600],
+    ['Elegoo', 'Neptune 4 Pro', 259, 40, 4000, 0.06, 120, 170],
+    ['Elegoo', 'Neptune 4 Plus', 299, 50, 4000, 0.07, 150, 210],
+    ['Elegoo', 'Neptune 4 Max', 359, 60, 4000, 0.07, 180, 250],
+    ['Elegoo', 'Centauri Carbon', 299, 50, 5000, 0.08, 160, 220],
+    ['Elegoo', 'Centauri Carbon 2', 349, 60, 5000, 0.08, 160, 220],
+    ['Creality', 'Ender-3 V3 SE', 129, 20, 3000, 0.05, 100, 140],
+    ['Creality', 'Ender-3 V3 KE', 199, 30, 3000, 0.06, 100, 140],
+    ['Creality', 'Ender-3 V3', 249, 40, 4000, 0.06, 110, 150],
+    ['Creality', 'Ender-3 V4', 349, 50, 4000, 0.06, 110, 150],
+    ['Creality', 'Hi', 299, 45, 4000, 0.06, 110, 160],
+    ['Creality', 'K1C', 399, 60, 5000, 0.08, 110, 170],
+    ['Creality', 'K1 Max', 599, 90, 5000, 0.08, 150, 220],
+    ['Creality', 'K2', 549, 90, 5000, 0.08, 120, 180],
+    ['Creality', 'K2 Pro', 849, 150, 6000, 0.10, 160, 400],
+    ['Creality', 'K2 Plus', 1299, 220, 6000, 0.12, 200, 450],
+    ['Prusa', 'MINI+', 459, 100, 8000, 0.05, 80, 110, ['originalprusamini']],
+    ['Prusa', 'MK4S', 999, 250, 8000, 0.06, 100, 150, ['originalprusamk4s', 'mk4s']],
+    ['Prusa', 'Core One', 1199, 300, 8000, 0.07, 120, 180, ['coreone']],
+    ['Prusa', 'Core One L', 1999, 450, 8000, 0.08, 200, 450, ['coreonel']],
+    ['Prusa', 'XL', 2499, 600, 8000, 0.10, 250, 350, ['originalprusaxl']],
+    ['Anycubic', 'Kobra 3', 299, 45, 4000, 0.06, 110, 160],
+    ['Anycubic', 'Kobra S1', 549, 90, 5000, 0.08, 120, 180],
+    ['Flashforge', 'Adventurer 5M', 299, 45, 4000, 0.06, 100, 140, ['ad5m']],
+    ['Flashforge', 'AD5X', 329, 50, 4000, 0.06, 100, 140, ['adventurer5x']],
+    ['Flashforge', 'Creator 5', 699, 120, 6000, 0.14, 170, 170],
+    ['Flashforge', 'Creator 5 Pro', 849, 150, 6000, 0.14, 180, 420],
+    ['Sovol', 'SV06', 199, 30, 3000, 0.05, 100, 140],
+    ['Sovol', 'SV08', 499, 80, 5000, 0.08, 150, 220],
+    ['Sovol', 'SV08 Max', 1049, 180, 6000, 0.10, 250, 350],
+    ['Snapmaker', 'U1', 999, 180, 6000, 0.12, 140, 200]
+  ].map(function (a) { return { brand: a[0], model: a[1], name: a[0] + ' ' + a[1], price: a[2], upgrades: 0, resale: a[3], life: a[4], maint: a[5], watts: a[6], wattsHot: a[7], alias: a[8] || [] }; });
   var imp = null;
   function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
   function pnorm(s) { return norm(s).replace(/xplus/g, 'plus'); }
@@ -1235,9 +1286,15 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     S.printers.forEach(function (p, i) { var pn = pnorm(p.name); if (pn && (n0.indexOf(pn) >= 0 || pn.indexOf(n0) >= 0) && pn.length > bestLen) { best = i; bestLen = pn.length; } });
     return best;
   }
+  function catPrinter(i) { var c = CATALOG[i]; return { name: c.name, price: c.price, upgrades: 0, resale: c.resale, life: c.life, maint: c.maint, watts: c.watts, wattsHot: c.wattsHot }; }
   function knownPrinterKey(name) {
-    var n0 = pnorm(name), best = null;
-    Object.keys(KNOWN_PRINTERS).forEach(function (k) { if (n0.indexOf(k) >= 0 && (!best || k.length > best.length)) best = k; });
+    var n0 = pnorm(name), best = null, bestLen = 0;
+    if (!n0) return null;
+    CATALOG.forEach(function (c, i) {
+      [pnorm(c.name)].concat(c.alias).forEach(function (k) {
+        if ((n0.indexOf(k) >= 0 && (k.length >= 5 || n0 === k)) && k.length > bestLen) { best = i; bestLen = k.length; }
+      });
+    });
     return best;
   }
   function applyImport() {
@@ -1287,7 +1344,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     else {
       var k = knownPrinterKey(imp.printer);
       prTxt = 'Sliced for <b>' + esc(imp.printer) + '</b>, which isn\'t in your printers yet';
-      prBtn = '<button class="chip" type="button" id="impAddPrinter">Add ' + esc(k ? KNOWN_PRINTERS[k].name : imp.printer) + '</button>';
+      prBtn = '<button class="chip" type="button" id="impAddPrinter">Add ' + esc(k != null ? CATALOG[k].name : imp.printer) + '</button>';
     }
     li.push('<li>' + prTxt + '</li>');
     if (imp.printers && imp.printers.length > 1) li.push('<li>These files were sliced for different printers (' + esc(imp.printers.join(', ')) + '). The price uses one printer, so price them separately if the machines differ a lot.</li>');
@@ -1313,7 +1370,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       if (t.id === 'impClear') { freeThumbs(); imp = null; renderImport(); }
       if (t.id === 'impAddPrinter') {
         var k = knownPrinterKey(imp.printer);
-        var pr = k ? clone(KNOWN_PRINTERS[k]) : { name: imp.printer.slice(0, 40), price: 500, upgrades: 0, resale: 75, life: 5000, maint: 0.1, watts: 150, wattsHot: 150 };
+        var pr = k != null ? catPrinter(k) : { name: imp.printer.slice(0, 40), price: 500, upgrades: 0, resale: 75, life: 5000, maint: 0.1, watts: 150, wattsHot: 150 };
         S.printers.push(pr); imp.printerIdx = S.printers.length - 1; J.printer = imp.printerIdx;
         renderLists(); render(); saveSettings(); saveDraft(); renderImport();
       }
@@ -1528,6 +1585,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     if (t.hasAttribute('data-delno')) { pendingDelete = null; renderSaved(); return; }
     switch (t.id) {
       case 'addFil': var m0 = S.materials[0] || { name: 'PLA', perkg: 18 }; J.fil.push({ mat: m0.name, g: 0, perkg: m0.perkg }); renderFil(); pushAll(); render(); saveDraft(); break;
+      case 'addCat': { var ci = +$('catPick').value; if (CATALOG[ci]) { S.printers.push(catPrinter(ci)); renderLists(); render(); saveSettings(); } break; }
       case 'addPrinter': S.printers.push({ name: 'Printer ' + (S.printers.length + 1), price: 400, upgrades: 0, resale: 50, life: 5000, maint: 0.08, watts: 120, wattsHot: 120 }); renderLists(); render(); saveSettings(); break;
       case 'addMat': S.materials.push({ name: 'New material', perkg: 20 }); renderLists(); render(); saveSettings(); break;
       case 'addOh': S.overhead.push({ name: 'New cost', mo: 0 }); renderOh(); pushAll(); render(); saveSettings(); break;

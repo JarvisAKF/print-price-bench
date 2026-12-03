@@ -31,6 +31,13 @@ setup time counts once per plate. A multi-plate import is priced **per set** and
 to "Price per part" or "Each set is its own sale" under The job if the pieces sell on their own. The plate picker can
 still price a single plate on its own.
 
+## Printer list
+
+Shop settings has a list of 45 printers from Bambu Lab, QIDI, Elegoo, Creality, Prusa, Anycubic, Flashforge, Sovol and
+Snapmaker to add from, and a sliced file for one of them offers to add it. Prices are typical US street prices in late
+2026 without a multi-material unit; power is an average while printing, from maker figures and published measurements
+where there are any and estimates otherwise. Put in what you paid and, ideally, what a plug-in meter reads.
+
 ## Defaults
 
 Fee rates, filament prices, printer power and wear figures are starting points from late-2026 sources and are all

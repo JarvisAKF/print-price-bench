@@ -237,10 +237,10 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     <summary><h2>From your slicer</h2><span class="sum" id="sumImport">Optional</span></summary>
     <div class="secbody">
       <label class="drop" id="drop" for="fileIn">
-        <input type="file" id="fileIn" class="vh" accept=".3mf,.gcode,.gco,.g">
+        <input type="file" id="fileIn" class="vh" accept=".3mf,.gcode,.gco,.g" multiple>
         <strong>Drop a sliced file here</strong>
-        <span class="hint">A .gcode.3mf or .gcode from OrcaSlicer, QIDI Studio, Flash Studio or Bambu Studio. Plain .gcode from PrusaSlicer and Cura works too.</span>
-        <span class="btn ghost">Choose a file</span>
+        <span class="hint">A .gcode.3mf or .gcode from OrcaSlicer, QIDI Studio, Flash Studio or Bambu Studio. Plain .gcode from PrusaSlicer and Cura works too. A job on several plates: drop one file with all plates, or drop all the files at once.</span>
+        <span class="btn ghost">Choose files</span>
       </label>
       <p class="err" id="impErr" role="alert" hidden></p>
       <div id="impOut" aria-live="polite"></div>
@@ -267,7 +267,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       <div class="grid">
         <div class="field wide"><label for="j_name">What it is</label><div class="inp"><input id="j_name" type="text" autocomplete="off" placeholder="e.g. Silverado console tray" data-b="j.name"></div></div>
         <div class="field"><label for="j_qty">Parts in this job</label><div class="inp"><input id="j_qty" type="number" inputmode="numeric" min="1" step="1" data-b="j.qty"><span class="unit">pcs</span></div><span class="hint" data-mode="product">How many you print in one run</span><span class="hint" data-mode="custom">How many the customer ordered</span></div>
-        <div class="field"><label for="j_perPlate">Parts per plate</label><div class="inp"><input id="j_perPlate" type="number" inputmode="numeric" min="1" step="1" data-b="j.perPlate"><span class="unit">pcs</span></div><span class="hint" id="platesHint"></span></div>
+        <div class="field"><label for="j_perPlate" id="perPlateLbl">Parts per plate</label><div class="inp"><input id="j_perPlate" type="number" inputmode="numeric" min="1" step="1" data-b="j.perPlate"><span class="unit">pcs</span></div><span class="hint" id="platesHint"></span></div>
+        <div class="field"><label for="j_plateSet">Plates in one set</label><div class="inp"><input id="j_plateSet" type="number" inputmode="numeric" min="1" step="1" data-b="j.plateSet"><span class="unit">plates</span></div><span class="hint">1 for a single plate. A multi-plate import sets this, and the parts, time and grams then cover the whole set.</span></div>
       </div>
       <div class="seg" role="radiogroup" aria-label="How it ships">
         <input type="radio" name="ship" id="ship-each" value="each" data-b="j.shipMode"><label for="ship-each">Each part is its own sale<small>Packed and shipped one by one</small></label>
@@ -282,7 +283,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     <div class="secbody">
       <div class="grid three">
         <div class="field wide"><label for="j_printer">Printer</label><div class="inp"><select id="j_printer" data-b="j.printer"></select></div><span class="hint" id="printerHint"></span></div>
-        <div class="field"><label for="j_hours">Print time per plate</label><div class="inp"><input id="j_hours" type="number" inputmode="decimal" min="0" step="any" data-b="j.hours"><span class="unit">h</span></div></div>
+        <div class="field"><label for="j_hours" id="hoursLbl">Print time per plate</label><div class="inp"><input id="j_hours" type="number" inputmode="decimal" min="0" step="any" data-b="j.hours"><span class="unit">h</span></div></div>
         <div class="field"><label for="j_mins">plus</label><div class="inp"><input id="j_mins" type="number" inputmode="numeric" min="0" step="1" data-b="j.mins"><span class="unit">min</span></div><span class="hint">Filled in from a sliced file, or type real time from a past print</span></div>
         <div class="field"><label for="j_dry">Filament drying</label><div class="inp"><input id="j_dry" type="number" inputmode="decimal" min="0" step="any" data-b="j.dryHrs"><span class="unit">h</span></div><span class="hint">Dryer or Box drying for this job</span></div>
       </div>
@@ -294,7 +295,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   <details class="sec" open>
     <summary><h2>Filament</h2><span class="sum" id="sumFil"></span></summary>
     <div class="secbody">
-      <p class="note">Grams per plate from the slicer, supports included. Add a row for each color or material.</p>
+      <p class="note"><span id="gramsLbl">Grams per plate</span> from the slicer, supports included. Add a row for each color or material.</p>
       <div class="rows" id="filRows"></div>
       <div class="btnrow"><button class="btn ghost" type="button" id="addFil">Add filament</button></div>
       <div class="grid">
@@ -566,7 +567,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   };
 
   var BLANK_JOB = {
-    name: '', mode: 'product', qty: 1, perPlate: 1, shipMode: 'each',
+    name: '', mode: 'product', qty: 1, perPlate: 1, plateSet: 1, shipMode: 'each',
     printer: 0, hours: 0, mins: 0, dryHrs: 0, chamber: false,
     fil: [{ mat: 'PLA', g: 0, perkg: 18 }], purge: 0,
     prepMin: 0, setupMin: 0, postMin: 0, assyMin: 0, packMin: 0, adminMin: 0,
@@ -720,6 +721,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     var Q = Math.max(1, Math.round(opt.qty != null ? opt.qty : n(J.qty) || 1));
     var ppp = Math.max(1, Math.round(n(J.perPlate) || 1));
     var B = Math.ceil(Q / ppp);
+    var PS = Math.max(1, Math.round(n(J.plateSet) || 1));
     var O = J.shipMode === 'one' ? 1 : Q;
     var hrs = n(J.hours) + n(J.mins) / 60;
     var pr = S.printers[+J.printer] || S.printers[0];
@@ -736,7 +738,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     c.wear = machineRate(pr) * hrs * B;
     var f = Math.min(Math.max(n(J.fail) / 100, 0), 0.9);
     c.failed = (c.material + watts / 1000 * hrs * B * n(S.kwh) + c.wear) * f / (1 - f);
-    var laborMin = n(J.prepMin) + n(J.setupMin) * B + (n(J.postMin) + n(J.assyMin)) * Q + (n(J.packMin) + n(J.adminMin)) * O;
+    var laborMin = n(J.prepMin) + n(J.setupMin) * B * PS + (n(J.postMin) + n(J.assyMin)) * Q + (n(J.packMin) + n(J.adminMin)) * O;
     c.labor = laborMin / 60 * n(S.labor);
     var designFull = n(J.designHrs) * n(S.designRate) + n(J.proto);
     var dShare = J.mode === 'custom' ? 1 : Math.min(1, Q / Math.max(1, n(J.amort) || 1));
@@ -782,7 +784,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       return { price: price, rev: rev, gross: gross, fees: fees, profit: profit, margin: rev > 0 ? profit / rev : NaN,
         hourly: youHrs > 0 ? (youPay + profit) / youHrs : NaN, afterTax: profit > 0 ? profit * (1 - n(S.tax) / 100) : profit };
     }
-    return { Q: Q, B: B, O: O, ppp: ppp, hrs: hrs, gPlate: gPlate, c: c, cost: cost, ch: ch, p: p, fx: fx, shipIn: shipIn,
+    return { Q: Q, B: B, PS: PS, O: O, ppp: ppp, hrs: hrs, gPlate: gPlate, c: c, cost: cost, ch: ch, p: p, fx: fx, shipIn: shipIn,
       P: P, raw: raw, be: be, impossible: impossible, minHit: minHit, laborMin: laborMin, youHrs: youHrs, youPay: youPay,
       designFull: designFull, dShare: dShare, ohMonth: ohMonth, watts: watts, pr: pr, evaluate: evaluate };
   }
@@ -817,8 +819,10 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     var evS = r.evaluate(r.P);
 
     // section sums
-    setText('sumJob', Q + ' pcs · ' + r.B + (r.B === 1 ? ' plate' : ' plates') + ' · ' + r.O + (r.O === 1 ? ' order' : ' orders'));
-    setText('platesHint', r.B + (r.B === 1 ? ' plate' : ' plates') + ', ' + hrsTxt(r.hrs * r.B) + ' of printing');
+    var nPl = r.B * r.PS, unit = r.PS > 1 ? 'set' : 'plate';
+    setText('perPlateLbl', 'Parts per ' + unit); setText('hoursLbl', 'Print time per ' + unit); setText('gramsLbl', 'Grams per ' + unit);
+    setText('sumJob', Q + ' pcs · ' + (r.PS > 1 ? r.B + (r.B === 1 ? ' set' : ' sets') + ' of ' + r.PS + ' plates' : nPl + (nPl === 1 ? ' plate' : ' plates')) + ' · ' + r.O + (r.O === 1 ? ' order' : ' orders'));
+    setText('platesHint', (r.PS > 1 ? r.B + (r.B === 1 ? ' set, ' : ' sets, ') + nPl + ' plates' : nPl + (nPl === 1 ? ' plate' : ' plates')) + ', ' + hrsTxt(r.hrs * r.B) + ' of printing');
     setText('sumPrint', money((c.power + c.wear) / Q) + '/part');
     setText('printerHint', money(machineRate(r.pr)) + '/h wear · ' + r.watts + ' W · ' + money(r.watts / 1000 * n(S.kwh)) + '/h power');
     setText('sumFil', Math.round(r.gPlate * r.B / Q * 10) / 10 + ' g · ' + money(c.material / Q) + '/part');
@@ -990,7 +994,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   function sheetText() {
     var r = lastCalc.r, ev = lastCalc.ev, Q = r.Q, c = r.c;
     var L = [];
-    L.push('Cost sheet: ' + (J.name || 'untitled') + ' (' + Q + ' pcs, ' + r.B + ' plates, ' + r.ch.name + ')');
+    L.push('Cost sheet: ' + (J.name || 'untitled') + ' (' + Q + ' pcs, ' + r.B * r.PS + ' plates, ' + r.ch.name + ')');
     [['Filament', c.material], ['Electricity', c.power], ['Printer wear', c.wear], ['Failed prints', c.failed], ['Your time', c.labor], ['Design and prototypes', c.design], ['Hardware, finishing, royalty', c.parts], ['Packaging', c.packaging], ['Shipping label', c.label], ['Shop overhead', c.overhead]].forEach(function (x) {
       L.push('  ' + x[0] + ': ' + money(x[1] / Q) + '/part');
     });
@@ -1128,36 +1132,65 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       if (th) pl.thumb = URL.createObjectURL(new Blob([await th.async('uint8array')], { type: 'image/png' }));
     }
     plates = plates.filter(function (p) { return p.seconds > 0 || p.fils.length; }).sort(function (a, b) { return a.index - b.index; });
-    if (!plates.length) throw new Error('This 3MF has no slicing results in it. Slice it, then use File > Export > Export plate sliced file (.gcode.3mf), or export the G-code.');
+    if (!plates.length) throw new Error('This 3MF has no slicing results in it. Slice it (Slice all for every plate), then use File > Export > Export all sliced file (.gcode.3mf), or export the G-code.');
     return { name: file.name, printer: printer, plates: plates };
   }
-  async function handleFile(file) {
-    if (!file) return;
-    var low = file.name.toLowerCase();
+  function combinePlates(plates) {
+    var fils = [], byKey = {};
+    plates.forEach(function (p) {
+      p.fils.forEach(function (f) {
+        var k = norm(f.type) + '|' + String(f.color || '').toLowerCase().slice(0, 7) + '|' + String(f.sid || '').toLowerCase();
+        if (byKey[k]) byKey[k].g += f.g; else { byKey[k] = { g: f.g, type: f.type, color: f.color, sid: f.sid, cost: f.cost }; fils.push(byKey[k]); }
+      });
+    });
+    var thumb = plates.filter(function (p) { return p.thumb; })[0];
+    return { all: true, count: plates.length, seconds: plates.reduce(function (s, p) { return s + p.seconds; }, 0), fils: fils,
+      objects: plates.every(function (p) { return p.objects > 0; }) ? plates.reduce(function (s, p) { return s + p.objects; }, 0) : 0,
+      thumb: thumb ? thumb.thumb : '' };
+  }
+  function freeThumbs() { if (imp) imp.plates.forEach(function (p) { if (p.thumb && p.thumb.indexOf('blob:') === 0) URL.revokeObjectURL(p.thumb); }); }
+  async function handleFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    if (!files.length) return;
     $('impErr').hidden = true;
     setText('sumImport', 'Reading…');
-    try {
-      if (/\.bgcode$/.test(low)) throw new Error('Binary G-code (.bgcode) can\'t be read. Turn off binary G-code in PrusaSlicer\'s printer settings, or drop the .3mf.');
-      if (/\.gx$/.test(low)) throw new Error('FlashPrint .gx files can\'t be read. Flash Studio and OrcaSlicer export .gcode or .gcode.3mf, which work.');
-      if (/\.(stl|step|stp|obj)$/.test(low)) throw new Error('That\'s a model, not a sliced file. Slice it first, then drop the .gcode.3mf or .gcode.');
-      var res;
-      if (/\.3mf$/.test(low)) res = await parse3mf(file);
-      else {
-        var head = await file.slice(0, 400000).text();
-        var tail = file.size > 400000 ? await file.slice(Math.max(400000, file.size - 400000)).text() : '';
-        var pg = parseGcode(head + '\n' + tail);
-        pg.thumb = gcodeThumb(head); pg.index = 1;
-        if (!pg.seconds && !pg.fils.length) throw new Error('No print time or filament use found. Is this a sliced G-code file?');
-        res = { name: file.name, printer: pg.printer || '', plates: [pg] };
-      }
-      if (imp) imp.plates.forEach(function (p) { if (p.thumb && p.thumb.indexOf('blob:') === 0) URL.revokeObjectURL(p.thumb); });
-      imp = res; imp.sel = 0;
-      applyImport();
-    } catch (e) {
-      $('impErr').hidden = false; $('impErr').textContent = (e && e.message) || 'That file could not be read.';
-      setText('sumImport', imp ? imp.name : 'Optional');
+    var plates = [], printers = [], bad = [];
+    for (var i = 0; i < files.length; i++) {
+      try {
+        var r = await readFile(files[i]);
+        r.plates.forEach(function (p) { p.label = (files.length > 1 ? r.name + (r.plates.length > 1 ? ', plate ' + p.index : '') : 'Plate ' + p.index); plates.push(p); });
+        if (r.printer) printers.push(r.printer);
+      } catch (e) { bad.push(files.length > 1 ? files[i].name + ': ' + ((e && e.message) || 'could not be read.') : ((e && e.message) || 'That file could not be read.')); }
     }
+    if (!plates.length) {
+      $('impErr').hidden = false; $('impErr').textContent = bad.join(' ');
+      setText('sumImport', imp ? imp.name : 'Optional');
+      return;
+    }
+    freeThumbs();
+    var uniqP = printers.filter(function (x, k) { return printers.indexOf(x) === k; });
+    imp = { name: files.length > 1 ? files.length + ' files' : files[0].name, fileName: files[0].name, printer: uniqP[0] || '', printers: uniqP, plates: plates, bad: bad };
+    imp.sel = plates.length > 1 ? 'all' : 0;
+    applyImport();
   }
+  async function readFile(file) {
+    var low = file.name.toLowerCase();
+    if (/\.bgcode$/.test(low)) throw new Error('Binary G-code (.bgcode) can\'t be read. Turn off binary G-code in PrusaSlicer\'s printer settings, or drop the .3mf.');
+    if (/\.gx$/.test(low)) throw new Error('FlashPrint .gx files can\'t be read. Flash Studio and OrcaSlicer export .gcode or .gcode.3mf, which work.');
+    if (/\.(stl|step|stp|obj)$/.test(low)) throw new Error('That\'s a model, not a sliced file. Slice it first, then drop the .gcode.3mf or .gcode.');
+    var res;
+    if (/\.3mf$/.test(low)) res = await parse3mf(file);
+    else {
+      var head = await file.slice(0, 400000).text();
+      var tail = file.size > 400000 ? await file.slice(Math.max(400000, file.size - 400000)).text() : '';
+      var pg = parseGcode(head + '\n' + tail);
+      pg.thumb = gcodeThumb(head); pg.index = 1;
+      if (!pg.seconds && !pg.fils.length) throw new Error('No print time or filament use found. Is this a sliced G-code file?');
+      res = { name: file.name, printer: pg.printer || '', plates: [pg] };
+    }
+    return res;
+  }
+  function curPlate() { return imp.sel === 'all' ? combinePlates(imp.plates) : imp.plates[imp.sel]; }
   function matchMaterial(f, notes) {
     var t = norm(f.type), sid = String(f.sid || '').toLowerCase(), mats = S.materials;
     if (!t) return mats[0];
@@ -1182,7 +1215,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     return best;
   }
   function applyImport() {
-    var pl = imp.plates[imp.sel]; var notes = [];
+    var pl = curPlate(); var notes = [];
     var wasExample = !!ui.example;
     if (pl.seconds > 0) { J.hours = Math.floor(pl.seconds / 3600); J.mins = Math.round((pl.seconds % 3600) / 60); if (J.mins === 60) { J.hours += 1; J.mins = 0; } }
     if (pl.fils.length) {
@@ -1190,10 +1223,12 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       J.purge = 0;
     }
     if (pl.objects > 0) { J.perPlate = pl.objects; if (n(J.qty) < pl.objects) J.qty = pl.objects; }
+    J.plateSet = pl.all ? pl.count : 1;
+    if (pl.all && J.mode === 'custom') J.qty = Math.max(1, pl.objects || n(J.qty));
     J.chamber = pl.fils.some(function (f) { return isHot(f.type); });
     imp.printerIdx = matchPrinter(imp.printer);
     if (imp.printerIdx >= 0) J.printer = imp.printerIdx;
-    var fileName = imp.name.replace(/\.(gcode\.3mf|3mf|gcode|gco|g)$/i, '').replace(/_+/g, ' ').trim();
+    var fileName = (imp.plates.length > 1 && imp.name !== imp.fileName ? imp.fileName : imp.name).replace(/\.(gcode\.3mf|3mf|gcode|gco|g)$/i, '').replace(/_+/g, ' ').trim();
     if (!J.name || wasExample || J.name === ui.impName) { J.name = fileName; ui.impName = fileName; }
     $('impErr').hidden = true;
     imp.notes = notes;
@@ -1203,7 +1238,7 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
   function renderImport() {
     var out = $('impOut');
     if (!imp) { out.innerHTML = ''; setText('sumImport', 'Optional'); return; }
-    var pl = imp.plates[imp.sel];
+    var pl = curPlate();
     setText('sumImport', imp.name);
     var totalG = pl.fils.reduce(function (s, f) { return s + f.g; }, 0);
     var li = [];
@@ -1215,7 +1250,8 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       }).join(', ') + '</li>');
       li.push('<li>Purge and prime tower are already in these grams, so the waste field is set to 0</li>');
     } else li.push('<li>No filament use found in this file</li>');
-    li.push('<li>Parts per plate <b>' + (pl.objects > 0 ? pl.objects : '–') + '</b>' + (pl.objects > 0 ? ', one per object on the plate' : ', not in file, so it stays as you set it') + '</li>');
+    if (pl.all) li.push('<li>All <b>' + pl.count + ' plates</b> added together as one set. Plate setup time counts ' + pl.count + ' times per set.</li>');
+    li.push('<li>Parts per ' + (pl.all ? 'set' : 'plate') + ' <b>' + (pl.objects > 0 ? pl.objects : '–') + '</b>' + (pl.objects > 0 ? ', one per object' + (pl.all ? ' on all plates' : ' on the plate') : ', not in file, so it stays as you set it') + '</li>');
     li.push('<li>Chamber heater <b>' + (J.chamber ? 'on' : 'off') + '</b>' + (J.chamber ? ', for ' + esc(pl.fils.filter(function (f) { return isHot(f.type); }).map(function (f) { return f.type; }).join(', ')) : '') + '</li>');
     var prTxt, prBtn = '';
     if (!imp.printer) prTxt = 'Printer not named in the file. Pick it under Printer and power.';
@@ -1226,12 +1262,14 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
       prBtn = '<button class="chip" type="button" id="impAddPrinter">Add ' + esc(k ? KNOWN_PRINTERS[k].name : imp.printer) + '</button>';
     }
     li.push('<li>' + prTxt + '</li>');
+    if (imp.printers && imp.printers.length > 1) li.push('<li>These files were sliced for different printers (' + esc(imp.printers.join(', ')) + '). The price uses one printer, so price them separately if the machines differ a lot.</li>');
     (imp.notes || []).forEach(function (t) { li.push('<li>' + esc(t) + '</li>'); });
+    (imp.bad || []).forEach(function (t) { li.push('<li>Skipped ' + esc(t) + '</li>'); });
     var plateSel = imp.plates.length > 1
-      ? '<div class="field"><label for="impPlate">Plate</label><div class="inp"><select id="impPlate">' + imp.plates.map(function (p, i) { return '<option value="' + i + '"' + (i === imp.sel ? ' selected' : '') + '>Plate ' + p.index + ' · ' + hmTxt(p.seconds) + '</option>'; }).join('') + '</select></div><span class="hint">' + imp.plates.length + ' sliced plates in this file</span></div>'
+      ? '<div class="field"><label for="impPlate">Plates</label><div class="inp"><select id="impPlate"><option value="all"' + (imp.sel === 'all' ? ' selected' : '') + '>All ' + imp.plates.length + ' plates, whole job · ' + hmTxt(imp.plates.reduce(function (s, p) { return s + p.seconds; }, 0)) + '</option>' + imp.plates.map(function (p, i) { return '<option value="' + i + '"' + (i === imp.sel ? ' selected' : '') + '>' + esc(p.label) + ' only · ' + hmTxt(p.seconds) + '</option>'; }).join('') + '</select></div><span class="hint">' + imp.plates.length + ' sliced plates' + (imp.name === imp.fileName ? ' in this file' : '') + '</span></div>'
       : '';
     var thumb = pl.thumb ? '<img src="' + esc(pl.thumb) + '" alt="Plate preview from the slicer">' : '';
-    out.innerHTML = '<div class="imp' + (thumb ? '' : ' noimg') + '">' + thumb + '<div class="imp-body"><div class="imp-title">Filled in from ' + esc(imp.name) + (imp.plates.length > 1 ? ', plate ' + pl.index : '') + '</div>' +
+    out.innerHTML = '<div class="imp' + (thumb ? '' : ' noimg') + '">' + thumb + '<div class="imp-body"><div class="imp-title">Filled in from ' + esc(imp.name) + (pl.all ? ', all ' + pl.count + ' plates' : imp.plates.length > 1 ? ', ' + esc(pl.label) : '') + '</div>' +
       plateSel + '<ul>' + li.join('') + '</ul><div class="btnrow">' + prBtn + '<button class="chip" type="button" id="impClear">Clear file</button></div></div></div>';
   }
   (function wireDrop() {
@@ -1239,12 +1277,12 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     function has(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
     window.addEventListener('dragover', function (e) { if (has(e)) { e.preventDefault(); drop.classList.add('over'); } });
     window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) drop.classList.remove('over'); });
-    window.addEventListener('drop', function (e) { if (has(e)) { e.preventDefault(); drop.classList.remove('over'); handleFile(e.dataTransfer.files[0]); } });
-    $('fileIn').addEventListener('change', function (e) { handleFile(e.target.files[0]); e.target.value = ''; });
-    document.addEventListener('change', function (e) { if (e.target.id === 'impPlate') { imp.sel = +e.target.value; applyImport(); } });
+    window.addEventListener('drop', function (e) { if (has(e)) { e.preventDefault(); drop.classList.remove('over'); handleFiles(e.dataTransfer.files); } });
+    $('fileIn').addEventListener('change', function (e) { handleFiles(e.target.files); e.target.value = ''; });
+    document.addEventListener('change', function (e) { if (e.target.id === 'impPlate') { imp.sel = e.target.value === 'all' ? 'all' : +e.target.value; applyImport(); } });
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null; if (!t) return;
-      if (t.id === 'impClear') { imp.plates.forEach(function (p) { if (p.thumb && p.thumb.indexOf('blob:') === 0) URL.revokeObjectURL(p.thumb); }); imp = null; renderImport(); }
+      if (t.id === 'impClear') { freeThumbs(); imp = null; renderImport(); }
       if (t.id === 'impAddPrinter') {
         var k = knownPrinterKey(imp.printer);
         var pr = k ? clone(KNOWN_PRINTERS[k]) : { name: imp.printer.slice(0, 40), price: 500, upgrades: 0, resale: 75, life: 5000, maint: 0.1, watts: 150, wattsHot: 150 };

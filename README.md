@@ -22,9 +22,12 @@ are read locally, never uploaded. To use the same printers, filament prices and 
 
 ## Slicer files it reads
 
-- `.gcode.3mf` (exported plate sliced file) from OrcaSlicer, QIDI Studio, Flash Studio and Bambu Studio, with a plate
-  picker for multi-plate files.
+- `.gcode.3mf` from OrcaSlicer, QIDI Studio, Flash Studio and Bambu Studio.
 - `.gcode` from those, PrusaSlicer (text G-code, not `.bgcode`) and Cura.
+
+A job on several plates is priced as one set: in the slicer press **Slice all**, then **Export all sliced file**, and
+drop that one `.gcode.3mf`. Or drop several `.gcode` files at once. Print time, grams and parts are added up, and plate
+setup time counts once per plate. The plate picker can still price a single plate on its own.
 
 ## Defaults
 

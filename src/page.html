@@ -1025,12 +1025,14 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
 
   // ---------- slicer import ----------
   var KNOWN_PRINTERS = {
+    qidiplus5: { name: 'QIDI Plus5', price: 749, upgrades: 100, resale: 150, life: 6000, maint: 0.10, watts: 190, wattsHot: 500 },
     qidiplus4: { name: 'QIDI Plus 4', price: 799, upgrades: 0, resale: 150, life: 6000, maint: 0.10, watts: 150, wattsHot: 380 },
     flashforgecreator5pro: { name: 'Flashforge Creator 5 Pro', price: 849, upgrades: 0, resale: 150, life: 6000, maint: 0.14, watts: 180, wattsHot: 420 },
     flashforgecreator5: { name: 'Flashforge Creator 5', price: 699, upgrades: 0, resale: 120, life: 6000, maint: 0.14, watts: 170, wattsHot: 170 }
   };
   var imp = null;
   function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function pnorm(s) { return norm(s).replace(/xplus/g, 'plus'); }
   function arr(v) { return Array.isArray(v) ? v : v == null ? [] : [v]; }
   function splitList(v, sep) { return v == null ? [] : String(v).split(sep || /[;,]/).map(function (x) { return x.trim().replace(/^"|"$/g, ''); }); }
   function grab(text, re) { var m = text.match(re); return m ? m[1].trim() : null; }
@@ -1215,13 +1217,13 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     return add;
   }
   function matchPrinter(name) {
-    var n0 = norm(name); if (!n0) return -1;
+    var n0 = pnorm(name); if (!n0) return -1;
     var best = -1, bestLen = 0;
-    S.printers.forEach(function (p, i) { var pn = norm(p.name); if (pn && (n0.indexOf(pn) >= 0 || pn.indexOf(n0) >= 0) && pn.length > bestLen) { best = i; bestLen = pn.length; } });
+    S.printers.forEach(function (p, i) { var pn = pnorm(p.name); if (pn && (n0.indexOf(pn) >= 0 || pn.indexOf(n0) >= 0) && pn.length > bestLen) { best = i; bestLen = pn.length; } });
     return best;
   }
   function knownPrinterKey(name) {
-    var n0 = norm(name), best = null;
+    var n0 = pnorm(name), best = null;
     Object.keys(KNOWN_PRINTERS).forEach(function (k) { if (n0.indexOf(k) >= 0 && (!best || k.length > best.length)) best = k; });
     return best;
   }

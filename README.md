@@ -33,7 +33,7 @@ still price a single plate on its own.
 
 ## Printer list
 
-Shop settings has a list of 45 printers from Bambu Lab, QIDI, Elegoo, Creality, Prusa, Anycubic, Flashforge, Sovol and
+Shop settings has a list of 49 printers from Bambu Lab, QIDI, Elegoo, Creality, Prusa, Anycubic, Flashforge, Sovol and
 Snapmaker to add from, and a sliced file for one of them offers to add it. Prices are typical US street prices in late
 2026 without a multi-material unit; power is an average while printing, from maker figures and published measurements
 where there are any and estimates otherwise. Put in what you paid and, ideally, what a plug-in meter reads.

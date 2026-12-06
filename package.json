@@ -1,7 +1,7 @@
 {
   "name": "print-price-bench",
   "productName": "Print Price Bench",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Price 3D prints from every real cost: filament, power, printer wear, failed prints, your time, design, packaging, shipping, overhead and selling fees.",
   "author": "JarvisAKF",
   "private": true,

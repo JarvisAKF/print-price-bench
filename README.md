@@ -31,6 +31,12 @@ setup time counts once per plate. A multi-plate import is priced **per set** and
 to "Price per part" or "Each set is its own sale" under The job if the pieces sell on their own. The plate picker can
 still price a single plate on its own.
 
+## Quick estimate from a model
+
+Drop an `.stl` or an unsliced `.3mf` to price a job before slicing it. The model's volume and surface give the plastic
+for your walls, infill and supports, and the time comes from each printer's average flow, which is learned from the
+sliced files you import for that printer (5 mm³/s until then). Expect it to be off by 20–30%; slice for real numbers.
+
 ## Printer list
 
 Shop settings has a list of 49 printers from Bambu Lab, QIDI, Elegoo, Creality, Prusa, Anycubic, Flashforge, Sovol and

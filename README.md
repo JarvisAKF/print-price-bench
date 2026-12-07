@@ -44,6 +44,28 @@ Snapmaker to add from, and a sliced file for one of them offers to add it. Price
 2026 without a multi-material unit; power is an average while printing, from maker figures and published measurements
 where there are any and estimates otherwise. Put in what you paid and, ideally, what a plug-in meter reads.
 
+## Export file
+
+**Shop settings → Move to another device → Export to file** writes `print-price-bench-YYYY-MM-DD.json`:
+`{ "app": "print-price-bench", "format": 1, "exportedAt", "settings", "jobs" }`. `jobs` is there when
+**Include saved jobs** is ticked; each job is `{ "name", "savedAt", "summary", "job" }`, where `job` is every input
+and `summary` is what the page showed when the job was saved. A job saved under a name that already exists replaces it.
+
+| Summary field | What it is |
+| --- | --- |
+| `price`, `breakEven` | Per part or per set (`unit`), the price you used and the break-even |
+| `qty`, `unit`, `sets` | Parts, `part` or `set`, and how many of that unit the price is for |
+| `channel`, `channelId`, `mode` | Sales channel name and id, `product` or `custom` |
+| `total` | What the customer pays: price × `sets` + `shipping`, the same total as the customer quote |
+| `shipping` | Shipping charged to the customer |
+| `cost`, `fees`, `profit`, `margin` | Full cost, selling fees, profit and margin (0–1) for the whole job |
+| `costs` | The full cost split as on the cost sheet: `material`, `power`, `wear`, `failed`, `labor`, `design`, `parts`, `packaging`, `label`, `overhead` |
+| `printer`, `plates`, `grams`, `printHours`, `handsOnMin` | Printer name, plates, filament grams, print hours and your hands-on minutes for the whole job |
+
+Money is rounded to the cent and a value the page shows as "–" is `null`. Jobs saved before 1.6.0 have only `price`,
+`qty`, `unit`, `sets`, `channel` and `mode`; open and save one again to add the rest. Older versions import a 1.6.0
+export and keep the extra fields.
+
 ## Defaults
 
 Fee rates, filament prices, printer power and wear figures are starting points from late-2026 sources and are all

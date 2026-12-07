@@ -1558,7 +1558,22 @@ textarea.copybox { width: 100%; min-height: 140px; font: 13px/1.4 var(--f-mono);
     S = m;
     renderLists(); render();
   }
-  function jobSummary() { var r = lastCalc.r; return { price: lastCalc.priceUsed, qty: r.Q, unit: r.uw, sets: r.U, channel: r.ch.name, mode: J.mode }; }
+  // The saved job's summary. price and breakEven are per part or per set (unit); the other money, grams and hours are for
+  // the whole job. All of it is read from the calculation the page shows (nothing is recomputed here), so an export
+  // carries what the order costs and earns.
+  function jobSummary() {
+    var r = lastCalc.r, ev = lastCalc.ev;
+    function cents(x) { return isFinite(x) ? Math.round(x * 100) / 100 : null; }
+    var costs = {};
+    Object.keys(r.c).forEach(function (k) { costs[k] = cents(r.c[k]); });
+    return {
+      price: lastCalc.priceUsed, qty: r.Q, unit: r.uw, sets: r.U, channel: r.ch.name, mode: J.mode,
+      total: cents(ev.gross), shipping: cents(r.shipIn), cost: cents(r.cost), fees: cents(ev.fees), profit: cents(ev.profit),
+      margin: isFinite(ev.margin) ? Math.round(ev.margin * 1000) / 1000 : null, breakEven: cents(r.be),
+      costs: costs, channelId: r.ch.id, printer: r.pr ? r.pr.name : '', plates: r.B * r.PS,
+      grams: Math.round(r.gPlate * r.B * 10) / 10, printHours: Math.round(r.hrs * r.B * 100) / 100, handsOnMin: Math.round(r.laborMin * 10) / 10
+    };
+  }
   function saveJob() {
     var name = (J.name || '').trim() || 'Untitled job';
     var rec = { name: name, savedAt: Date.now(), summary: jobSummary(), job: clone(J) };
